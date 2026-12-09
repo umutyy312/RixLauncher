@@ -1,5 +1,5 @@
 
-name: RixLauncher Android Build
+name: RixLauncher Full Android Build
 
 on:
   workflow_dispatch:
@@ -15,71 +15,67 @@ permissions:
 
 jobs:
   build:
-    name: Build RixLauncher APK
+    name: Build RixLauncher
     runs-on: ubuntu-latest
 
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Java 17
+      - name: Setup Java
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Find Android SDK Manager
-        id: sdk
-        shell: bash
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
+      - name: Install SDK Components
         run: |
-          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
+          sdkmanager --install "platform-tools"
+          sdkmanager --install "platforms;android-36"
+          sdkmanager --install "build-tools;36.0.0"
 
-          if [ -z "$SDKMANAGER" ]; then
-            echo "Android SDK Manager not found!"
-            exit 1
-          fi
+      - name: Accept Licenses
+        run: yes | sdkmanager --licenses || true
 
-          echo "path=$SDKMANAGER" >> "$GITHUB_OUTPUT"
-
-      - name: Accept Android licenses
-        shell: bash
-        run: |
-          yes | "${{ steps.sdk.outputs.path }}" --licenses || true
-
-      - name: Install Android SDK packages
-        shell: bash
-        run: |
-          "${{ steps.sdk.outputs.path }}" --install "platform-tools"
-          "${{ steps.sdk.outputs.path }}" --install "platforms;android-36"
-          "${{ steps.sdk.outputs.path }}" --install "build-tools;36.0.0"
-
-      - name: Install Gradle
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
 
-      - name: Build APK
-        shell: bash
+      - name: Validate Project
+        run: |
+          test -f RixLauncher/settings.gradle.kts
+          test -f RixLauncher/build.gradle.kts
+          test -f RixLauncher/app/build.gradle.kts
+          test -f RixLauncher/app/src/main/AndroidManifest.xml
+          test -f RixLauncher/app/src/main/java/com/rixlauncher/MainActivity.kt
+
+      - name: Build Debug APK
         run: |
           gradle -p RixLauncher assembleDebug --stacktrace
 
-      - name: Check APK
-        shell: bash
+      - name: Verify APK
         run: |
-          ls -lah RixLauncher/app/build/outputs/apk/debug/
-          test -f RixLauncher/app/build/outputs/apk/debug/app-debug.apk
+          APK="RixLauncher/app/build/outputs/apk/debug/app-debug.apk"
+          test -f "$APK"
+          ls -lh "$APK"
 
-      - name: Upload APK Artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: RixLauncher-APK
           path: RixLauncher/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
-      - name: Publish GitHub Release
+      - name: Publish Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: rixlauncher-${{ github.run_number }}
