@@ -1,84 +1,470 @@
 
-name: RixLauncher Builder
+name: RixLauncher APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout RixLauncher
+      - name: RixLauncher kaynak kodunu al
         uses: actions/checkout@v4
 
-      - name: Download Martian source
-        run: |
-          git clone --depth 1 https://github.com/foxstudio-201/martianlauncher-adr.git source
-
-      - name: Prepare RixLauncher
-        shell: bash
-        run: |
-          mkdir -p RixLauncher
-
-          rsync -a \
-            --exclude='.git' \
-            --exclude='.github/workflows/rixlauncher.yml' \
-            source/ RixLauncher/
-
-          sed -i \
-            's/^launcher_name=.*/launcher_name=RixLauncher/' \
-            RixLauncher/MartianLauncher/gradle.properties
-
-          sed -i \
-            's/^launcher_app_name=.*/launcher_app_name=RixLauncher/' \
-            RixLauncher/MartianLauncher/gradle.properties
-
-          sed -i \
-            's|^url_home=.*|url_home=https://github.com/umutyy312/RixLauncher|' \
-            RixLauncher/MartianLauncher/gradle.properties
-
-          sed -i \
-            's/^launcher_short_name=.*/launcher_short_name=RixLauncher/' \
-            RixLauncher/MartianLauncher/gradle.properties
-
-          cat > RixLauncher/RIX_BUILD_INFO.md <<'EOF'
-          # RixLauncher
-
-          Android Minecraft Java Edition launcher.
-
-          Base project: Martian Launcher
-          Game engine: PojavLauncher
-          Source base: Zalith Launcher 2
-
-          This is an unofficial modified version.
-
-          Original copyright and license notices are retained.
-          License: GPL-3.0
-
-          Mojo account and skin integration is a separate integration step.
-          EOF
-
-          cp source/LICENSE RixLauncher/LICENSE
-
-      - name: Set up Java
+      - name: Java 17 kur
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
 
-      - name: Build APK
-        working-directory: RixLauncher
-        run: |
-          chmod +x gradlew
-          ./gradlew :MartianLauncher:assembleDebug --no-daemon
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - name: Gradle kur
+        uses: gradle/actions/setup-gradle@v4
         with:
-          name: RixLauncher-debug
-          path: RixLauncher/MartianLauncher/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
+          gradle-version: "8.13"
+
+      - name: Android SDK kur
+        uses: android-actions/setup-android@v3
+
+      - name: Proje dosyalarını oluştur
+        shell: bash
+        run: |
+          set -e
+          cd RixLauncher
+
+          mkdir -p app/src/main/java/com/rixlauncher
+          mkdir -p app/src/main/res/values
+
+          cat > settings.gradle.kts <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+
+          rootProject.name = "RixLauncher"
+          include(":app")
+          EOF
+
+          cat > build.gradle.kts <<'EOF'
+          plugins {
+              id("com.android.application") version "8.11.1" apply false
+              id("org.jetbrains.kotlin.android") version "2.0.21" apply false
+              id("org.jetbrains.kotlin.plugin.compose") version "2.0.21" apply false
+          }
+          EOF
+
+          cat > gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          kotlin.code.style=official
+          EOF
+
+          cat > app/build.gradle.kts <<'EOF'
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+              id("org.jetbrains.kotlin.plugin.compose")
+          }
+
+          android {
+              namespace = "com.rixlauncher"
+              compileSdk = 36
+
+              defaultConfig {
+                  applicationId = "com.rixlauncher"
+                  minSdk = 26
+                  targetSdk = 35
+                  versionCode = 1
+                  versionName = "0.1.0"
+              }
+
+              buildFeatures {
+                  compose = true
+              }
+
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          }
+
+          dependencies {
+              val bom = platform("androidx.compose:compose-bom:2025.02.00")
+              implementation(bom)
+              implementation("androidx.core:core-ktx:1.15.0")
+              implementation("androidx.activity:activity-compose:1.10.1")
+              implementation("androidx.compose.ui:ui")
+              implementation("androidx.compose.ui:ui-tooling-preview")
+              implementation("androidx.compose.foundation:foundation")
+              implementation("androidx.compose.material3:material3")
+              implementation("androidx.compose.material:material-icons-extended")
+              debugImplementation("androidx.compose.ui:ui-tooling")
+          }
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
+              <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+              <application
+                  android:allowBackup="false"
+                  android:label="RixLauncher"
+                  android:theme="@android:style/Theme.Material.Light.NoActionBar"
+                  android:supportsRtl="true">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat > app/src/main/java/com/rixlauncher/MainActivity.kt <<'EOF'
+          package com.rixlauncher
+
+          import android.os.Bundle
+          import androidx.activity.ComponentActivity
+          import androidx.activity.compose.setContent
+          import androidx.compose.foundation.*
+          import androidx.compose.foundation.layout.*
+          import androidx.compose.foundation.shape.RoundedCornerShape
+          import androidx.compose.material.icons.Icons
+          import androidx.compose.material.icons.filled.*
+          import androidx.compose.material3.*
+          import androidx.compose.runtime.*
+          import androidx.compose.ui.*
+          import androidx.compose.ui.graphics.Color
+          import androidx.compose.ui.graphics.vector.ImageVector
+          import androidx.compose.ui.text.font.FontWeight
+          import androidx.compose.ui.unit.*
+          import androidx.compose.ui.draw.clip
+
+          private val Red = Color(0xFFE32636)
+          private val Ink = Color(0xFF202124)
+          private val Soft = Color(0xFFF3F4F6)
+          private val Muted = Color(0xFF858990)
+
+          class MainActivity : ComponentActivity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  setContent { RixApp() }
+              }
+          }
+
+          enum class Page {
+              HOME, VERSIONS, MODS, DOWNLOADS, SETTINGS, ACCOUNTS, RECORDER
+          }
+
+          @Composable
+          fun RixApp() {
+              var page by remember { mutableStateOf(Page.HOME) }
+
+              MaterialTheme(
+                  colorScheme = lightColorScheme(
+                      primary = Red,
+                      background = Color.White,
+                      surface = Color.White,
+                      onSurface = Ink
+                  )
+              ) {
+                  Row(Modifier.fillMaxSize().background(Color.White)) {
+                      Column(
+                          Modifier.width(72.dp).fillMaxHeight()
+                              .background(Color(0xFFFAFAFB))
+                              .padding(vertical = 12.dp),
+                          horizontalAlignment = Alignment.CenterHorizontally
+                      ) {
+                          Box(
+                              Modifier.size(44.dp).clip(RoundedCornerShape(13.dp))
+                                  .background(Red),
+                              contentAlignment = Alignment.Center
+                          ) {
+                              Text("R", color = Color.White, fontSize = 27.sp,
+                                  fontWeight = FontWeight.Black)
+                          }
+
+                          Spacer(Modifier.height(22.dp))
+
+                          NavItem(Icons.Default.Home, page == Page.HOME) { page = Page.HOME }
+                          NavItem(Icons.Default.Layers, page == Page.VERSIONS) { page = Page.VERSIONS }
+                          NavItem(Icons.Default.Extension, page == Page.MODS) { page = Page.MODS }
+                          NavItem(Icons.Default.Download, page == Page.DOWNLOADS) { page = Page.DOWNLOADS }
+                          NavItem(Icons.Default.Settings, page == Page.SETTINGS) { page = Page.SETTINGS }
+
+                          Spacer(Modifier.weight(1f))
+
+                          NavItem(Icons.Default.Videocam, page == Page.RECORDER) { page = Page.RECORDER }
+                          NavItem(Icons.Default.PersonAdd, page == Page.ACCOUNTS) { page = Page.ACCOUNTS }
+                      }
+
+                      Column(Modifier.weight(1f).fillMaxHeight()) {
+                          Row(
+                              Modifier.fillMaxWidth().padding(20.dp),
+                              verticalAlignment = Alignment.CenterVertically
+                          ) {
+                              Text("Rix", color = Red, fontSize = 26.sp,
+                                  fontWeight = FontWeight.Black)
+                              Text("Launcher", color = Ink, fontSize = 20.sp,
+                                  fontWeight = FontWeight.Bold)
+                              Spacer(Modifier.weight(1f))
+                              Text("0.1.0", color = Muted, fontSize = 12.sp)
+                          }
+
+                          HorizontalDivider(color = Color(0xFFE6E7EA))
+
+                          Box(Modifier.fillMaxSize().padding(20.dp)) {
+                              when (page) {
+                                  Page.HOME -> HomePage(
+                                      versions = { page = Page.VERSIONS },
+                                      accounts = { page = Page.ACCOUNTS },
+                                      settings = { page = Page.SETTINGS }
+                                  )
+                                  Page.VERSIONS -> VersionsPage()
+                                  Page.MODS -> ModsPage()
+                                  Page.DOWNLOADS -> DownloadsPage()
+                                  Page.SETTINGS -> SettingsPage()
+                                  Page.ACCOUNTS -> AccountsPage()
+                                  Page.RECORDER -> RecorderPage()
+                              }
+                          }
+                      }
+                  }
+              }
+          }
+
+          @Composable
+          fun NavItem(icon: ImageVector, selected: Boolean, click: () -> Unit) {
+              Box(
+                  Modifier.padding(vertical = 5.dp).size(48.dp)
+                      .clip(RoundedCornerShape(13.dp))
+                      .background(if (selected) Red else Color.Transparent)
+                      .clickable { click() },
+                  contentAlignment = Alignment.Center
+              ) {
+                  Icon(icon, null, tint = if (selected) Color.White else Muted)
+              }
+          }
+
+          @Composable
+          fun HomePage(versions: () -> Unit, accounts: () -> Unit, settings: () -> Unit) {
+              var selected by remember { mutableStateOf("1.21.11") }
+
+              Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                  Text("Minecraft Java Edition", color = Muted, fontSize = 13.sp)
+                  Spacer(Modifier.height(14.dp))
+
+                  Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                      Column(
+                          Modifier.weight(0.85f),
+                          horizontalAlignment = Alignment.CenterHorizontally
+                      ) {
+                          Box(
+                              Modifier.fillMaxWidth().height(210.dp)
+                                  .clip(RoundedCornerShape(18.dp)).background(Soft),
+                              contentAlignment = Alignment.Center
+                          ) {
+                              Text("SKIN", color = Color.LightGray,
+                                  fontSize = 30.sp, fontWeight = FontWeight.Black)
+                          }
+                          Spacer(Modifier.height(8.dp))
+                          Text("Oyuncu", fontWeight = FontWeight.Bold)
+                          Text("Premium durumu: bilinmiyor", color = Muted, fontSize = 11.sp)
+                          Spacer(Modifier.height(12.dp))
+                          Button(
+                              onClick = {},
+                              modifier = Modifier.fillMaxWidth(),
+                              colors = ButtonDefaults.buttonColors(containerColor = Red)
+                          ) {
+                              Icon(Icons.Default.PlayArrow, null)
+                              Text("  OYNA")
+                          }
+                          Text("Oyun motoru henüz bağlanmadı.",
+                              color = Muted, fontSize = 10.sp)
+                      }
+
+                      Column(Modifier.weight(1.15f)) {
+                          Row(verticalAlignment = Alignment.CenterVertically) {
+                              Text("SÜRÜMLER", fontWeight = FontWeight.Bold)
+                              Spacer(Modifier.weight(1f))
+                              TextButton(onClick = versions) { Text("Tümü") }
+                          }
+                          listOf("1.21.11", "1.21.10", "1.20.1").forEach { version ->
+                              Card(
+                                  Modifier.fillMaxWidth().padding(bottom = 9.dp)
+                                      .clickable { selected = version }
+                                      .border(
+                                          if (selected == version) 2.dp else 0.dp,
+                                          if (selected == version) Red else Color.Transparent,
+                                          RoundedCornerShape(13.dp)
+                                      ),
+                                  shape = RoundedCornerShape(13.dp),
+                                  colors = CardDefaults.cardColors(containerColor = Soft)
+                              ) {
+                                  Column(Modifier.padding(13.dp)) {
+                                      Text(version, fontWeight = FontWeight.Bold)
+                                      Text("Minecraft Java", color = Muted, fontSize = 11.sp)
+                                  }
+                              }
+                          }
+                      }
+                  }
+
+                  Spacer(Modifier.height(18.dp))
+                  Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                      QuickCard("Oyun klasörü", Icons.Default.Folder, Modifier.weight(1f)) {}
+                      QuickCard("RAM ayarları", Icons.Default.Memory, Modifier.weight(1f), settings)
+                      QuickCard("Hesaplar", Icons.Default.Person, Modifier.weight(1f), accounts)
+                  }
+              }
+          }
+
+          @Composable
+          fun QuickCard(
+              title: String,
+              icon: ImageVector,
+              modifier: Modifier = Modifier,
+              click: () -> Unit
+          ) {
+              Card(
+                  modifier.clickable { click() },
+                  shape = RoundedCornerShape(13.dp),
+                  colors = CardDefaults.cardColors(containerColor = Soft)
+              ) {
+                  Column(Modifier.padding(12.dp)) {
+                      Icon(icon, null, tint = Red)
+                      Spacer(Modifier.height(8.dp))
+                      Text(title, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                  }
+              }
+          }
+
+          @Composable
+          fun PageTitle(title: String, subtitle: String) {
+              Column {
+                  Text(title, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                  Text(subtitle, color = Muted, fontSize = 12.sp)
+                  Spacer(Modifier.height(18.dp))
+              }
+          }
+
+          @Composable
+          fun VersionsPage() {
+              PageTitle("Sürümler", "Minecraft sürümlerini yönet")
+              Column(Modifier.verticalScroll(rememberScrollState())) {
+                  listOf("1.21.11", "1.21.10", "1.20.1", "1.19.4").forEach {
+                      SimpleCard(it, "Minecraft Java • Henüz indirilmedi")
+                  }
+              }
+          }
+
+          @Composable
+          fun ModsPage() {
+              var tab by remember { mutableStateOf("Yüklü modlar") }
+              var search by remember { mutableStateOf("") }
+              Column {
+                  PageTitle("Modlar", "Modlarını yönet ve keşfet")
+                  Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                      listOf("Yüklü modlar", "Mod indir").forEach {
+                          FilterChip(tab == it, { tab = it }, label = { Text(it) })
+                      }
+                  }
+                  Spacer(Modifier.height(12.dp))
+                  if (tab == "Mod indir") {
+                      OutlinedTextField(
+                          value = search,
+                          onValueChange = { search = it },
+                          label = { Text("Mod ara") },
+                          modifier = Modifier.fillMaxWidth()
+                      )
+                      Spacer(Modifier.height(10.dp))
+                      listOf("Sodium", "Iris Shaders", "Mod Menu", "Xaero's Minimap")
+                          .filter { it.contains(search, true) }
+                          .forEach { SimpleCard(it, "Mod deposu entegrasyonu bekleniyor") }
+                  } else {
+                      Text("Henüz mod eklenmedi.", color = Muted)
+                  }
+              }
+          }
+
+          @Composable
+          fun DownloadsPage() {
+              PageTitle("İndirmeler", "İndirme işlemlerini takip et")
+              Text("Şu anda devam eden indirme yok.", color = Muted)
+          }
+
+          @Composable
+          fun AccountsPage() {
+              PageTitle("Hesaplar", "Minecraft hesabını seç")
+              SimpleCard("Microsoft", "Microsoft hesabı bağlantısı henüz eklenmedi")
+              SimpleCard("Ely.by", "Ely.by bağlantısı henüz eklenmedi")
+              SimpleCard("Çevrimdışı hesap", "Yerel oyuncu profili")
+          }
+
+          @Composable
+          fun SettingsPage() {
+              var category by remember { mutableStateOf("Genel") }
+              val categories = listOf("Genel", "Oyun", "Bellek", "Görünüm", "Kontroller", "Hakkında")
+              Column {
+                  PageTitle("Ayarlar", "RixLauncher tercihleri")
+                  Row(
+                      Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                      horizontalArrangement = Arrangement.spacedBy(7.dp)
+                  ) {
+                      categories.forEach {
+                          FilterChip(category == it, { category = it }, label = { Text(it) })
+                      }
+                  }
+                  Spacer(Modifier.height(14.dp))
+                  when (category) {
+                      "Genel" -> SettingGroup("Başlangıç", listOf("Otomatik güncelleme", "Bildirimler"))
+                      "Oyun" -> SettingGroup("Oyun", listOf("Tam ekran", "FPS göstergesi"))
+                      "Bellek" -> SettingGroup("Bellek", listOf("RAM yönetimi"))
+                      "Görünüm" -> SettingGroup("Görünüm", listOf("Beyaz tema"))
+                      "Kontroller" -> SettingGroup("Kontroller", listOf("Dokunmatik kontroller", "Fare desteği"))
+                      else -> SimpleCard("RixLauncher 0.1.0", "RixStudios")
+                  }
+              }
+          }
+
+          @Composable
+          fun SettingGroup(title: String, items: List<String>) {
+              Column {
+                  Text(title, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                  items.forEach { item ->
+                      var enabled by remember { mutableStateOf(true) }
+                      Row(
+                          Modifier.fillMaxWidth().heightIn(min = 54.dp),
+                          verticalAlignment = Alignment.CenterVertically
+                      ) {
+                          Text(item, Modifier.weight(1f))
+                          Switch(enabled, { enabled = it })
+                      }
+                      Horizon
