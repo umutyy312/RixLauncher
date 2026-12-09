@@ -1,5 +1,5 @@
 
-name: RixLauncher APK
+name: RixLauncher Android APK
 
 on:
   workflow_dispatch:
@@ -29,6 +29,11 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: |
+            platform-tools
+            platforms;android-36
+            build-tools;36.0.0
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -38,14 +43,14 @@ jobs:
       - name: Build APK
         run: gradle -p RixLauncher assembleDebug --stacktrace
 
-      - name: Upload APK
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: RixLauncher-APK
           path: RixLauncher/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
-      - name: Create Release
+      - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: rixlauncher-${{ github.run_number }}
