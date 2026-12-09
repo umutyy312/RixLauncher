@@ -1,5 +1,4 @@
-
-name: RixLauncher Complete Setup
+name: RixLauncher Build
 
 on:
   workflow_dispatch:
@@ -8,56 +7,25 @@ permissions:
   contents: write
 
 jobs:
-  setup:
+  build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
         with:
-          ref: ${{ github.ref_name }}
+          distribution: temurin
+          java-version: 17
 
-      - name: Create project directories
+      - uses: android-actions/setup-android@v3
+
+      - name: Create project
         run: |
-          mkdir -p RixLauncher/app/src/main/java/com/rixlauncher/ui/theme
-          mkdir -p RixLauncher/app/src/main/res/values
+          mkdir -p app/src/main/java/com/rixlauncher
+          mkdir -p app/src/main/res/values
 
-      - name: Generate README
-        run: |
-          cat > README.md <<'EOF'
-          # RixLauncher
-
-          A modern Android Minecraft launcher interface.
-
-          ## Features
-          - Persistent vertical sidebar
-          - Home and skin preview
-          - Version management interface
-          - Mod library interface
-          - Downloads interface
-          - Settings
-          - Account management interface
-          - Floating RixRecorder controls
-
-          ## Build
-          Run the **RixLauncher Complete Setup** workflow from GitHub Actions.
-          The workflow generates the project, commits the source files and builds the APK.
-
-          ## Design
-          - White background
-          - Rix red accents
-          - Tablet-friendly landscape layout
-          - Jetpack Compose and Material 3
-
-          ## Development status
-          This project currently provides the launcher interface.
-          Minecraft runtime launching, Microsoft authentication, real mod installation,
-          downloading and screen recording need their respective integrations.
-          EOF
-
-      - name: Generate Gradle files
-        run: |
-          cat > RixLauncher/settings.gradle.kts <<'EOF'
+          cat > settings.gradle <<'EOF'
           pluginManagement {
               repositories {
                   google()
@@ -65,7 +33,6 @@ jobs:
                   gradlePluginPortal()
               }
           }
-
           dependencyResolutionManagement {
               repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
               repositories {
@@ -73,471 +40,280 @@ jobs:
                   mavenCentral()
               }
           }
-
           rootProject.name = "RixLauncher"
           include(":app")
           EOF
 
-          cat > RixLauncher/build.gradle.kts <<'EOF'
+          cat > build.gradle <<'EOF'
           plugins {
-              id("com.android.application") version "8.11.1" apply false
-              id("org.jetbrains.kotlin.android") version "2.0.21" apply false
-              id("org.jetbrains.kotlin.plugin.compose") version "2.0.21" apply false
+              id 'com.android.application' version '8.6.1' apply false
+              id 'org.jetbrains.kotlin.android' version '2.0.20' apply false
           }
           EOF
 
-          cat > RixLauncher/gradle.properties <<'EOF'
-          org.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8
-          android.useAndroidX=true
-          kotlin.code.style=official
-          org.gradle.parallel=true
-          EOF
-
-          cat > RixLauncher/app/build.gradle.kts <<'EOF'
+          cat > app/build.gradle <<'EOF'
           plugins {
-              id("com.android.application")
-              id("org.jetbrains.kotlin.android")
-              id("org.jetbrains.kotlin.plugin.compose")
+              id 'com.android.application'
+              id 'org.jetbrains.kotlin.android'
           }
-
           android {
-              namespace = "com.rixlauncher"
-              compileSdk = 36
-
+              namespace 'com.rixlauncher'
+              compileSdk 35
               defaultConfig {
-                  applicationId = "com.rixlauncher"
-                  minSdk = 26
-                  targetSdk = 35
-                  versionCode = 1
-                  versionName = "1.0.0"
+                  applicationId 'com.rixlauncher'
+                  minSdk 23
+                  targetSdk 35
+                  versionCode 1
+                  versionName '1.0'
               }
-
-              buildFeatures {
-                  compose = true
-              }
-
-              compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-
-              kotlinOptions {
-                  jvmTarget = "17"
-              }
-          }
-
-          dependencies {
-              val composeBom = platform("androidx.compose:compose-bom:2025.02.00")
-
-              implementation(composeBom)
-              implementation("androidx.core:core-ktx:1.15.0")
-              implementation("androidx.activity:activity-compose:1.10.1")
-              implementation("androidx.compose.ui:ui")
-              implementation("androidx.compose.ui:ui-tooling-preview")
-              implementation("androidx.compose.foundation:foundation")
-              implementation("androidx.compose.material3:material3")
-              implementation("androidx.compose.material:material-icons-extended")
-              implementation("io.coil-kt:coil-compose:2.7.0")
-
-              debugImplementation("androidx.compose.ui:ui-tooling")
           }
           EOF
 
-      - name: Generate Android manifest
-        run: |
-          cat > RixLauncher/app/src/main/AndroidManifest.xml <<'EOF'
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-              <uses-permission android:name="android.permission.INTERNET" />
-
               <application
-                  android:allowBackup="false"
-                  android:label="RixLauncher"
-                  android:supportsRtl="true"
-                  android:theme="@android:style/Theme.Material.Light.NoActionBar">
-
+                  android:theme="@android:style/Theme.Material.Light.NoActionBar"
+                  android:label="RixLauncher">
                   <activity
                       android:name=".MainActivity"
                       android:exported="true">
-
                       <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
                       </intent-filter>
-
                   </activity>
               </application>
           </manifest>
           EOF
-
-          cat > RixLauncher/app/src/main/res/values/strings.xml <<'EOF'
-          <resources>
-              <string name="app_name">RixLauncher</string>
-          </resources>
-          EOF
-
-      - name: Generate theme
+      - name: Create RixLauncher UI
         run: |
-          cat > RixLauncher/app/src/main/java/com/rixlauncher/ui/theme/Color.kt <<'EOF'
-          package com.rixlauncher.ui.theme
-
-          import androidx.compose.ui.graphics.Color
-
-          val RixRed = Color(0xFFD71920)
-          val RixInk = Color(0xFF202124)
-          val RixMuted = Color(0xFF777777)
-          val RixPanel = Color(0xFFF3F4F5)
-          val RixLine = Color(0xFFE7E7E7)
-          EOF
-
-          cat > RixLauncher/app/src/main/java/com/rixlauncher/ui/theme/Theme.kt <<'EOF'
-          package com.rixlauncher.ui.theme
-
-          import androidx.compose.material3.MaterialTheme
-          import androidx.compose.material3.lightColorScheme
-          import androidx.compose.runtime.Composable
-          import androidx.compose.ui.graphics.Color
-
-          private val RixColors = lightColorScheme(
-              primary = RixRed,
-              onPrimary = Color.White,
-              background = Color.White,
-              onBackground = RixInk,
-              surface = Color.White,
-              onSurface = RixInk
-          )
-
-          @Composable
-          fun RixTheme(content: @Composable () -> Unit) {
-              MaterialTheme(
-                  colorScheme = RixColors,
-                  content = content
-              )
-          }
-          EOF
-
-      - name: Generate launcher application
-        run: |
-          cat > RixLauncher/app/src/main/java/com/rixlauncher/MainActivity.kt <<'EOF'
+          cat > app/src/main/java/com/rixlauncher/MainActivity.kt <<'EOF'
           package com.rixlauncher
 
+          import android.app.Activity
           import android.os.Bundle
-          import androidx.activity.ComponentActivity
-          import androidx.activity.compose.setContent
-          import androidx.compose.foundation.*
-          import androidx.compose.foundation.gestures.detectDragGestures
-          import androidx.compose.foundation.layout.*
-          import androidx.compose.foundation.lazy.LazyColumn
-          import androidx.compose.foundation.lazy.items
-          import androidx.compose.foundation.shape.CircleShape
-          import androidx.compose.foundation.shape.RoundedCornerShape
-          import androidx.compose.material.icons.Icons
-          import androidx.compose.material.icons.filled.*
-          import androidx.compose.material3.*
-          import androidx.compose.runtime.*
-          import androidx.compose.ui.*
-          import androidx.compose.ui.draw.clip
-          import androidx.compose.ui.draw.shadow
-          import androidx.compose.ui.graphics.Color
-          import androidx.compose.ui.graphics.vector.ImageVector
-          import androidx.compose.ui.input.pointer.pointerInput
-          import androidx.compose.ui.text.font.FontWeight
-          import androidx.compose.ui.unit.*
-          import androidx.compose.ui.zIndex
-          import coil.compose.AsyncImage
-          import com.rixlauncher.ui.theme.*
-          import kotlin.math.roundToInt
+          import android.graphics.Color
+          import android.view.Gravity
+          import android.widget.*
 
-          class MainActivity : ComponentActivity() {
+          class MainActivity : Activity() {
+              private val red = Color.rgb(220, 25, 45)
+              private lateinit var page: LinearLayout
+
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
-                  setContent {
-                      RixTheme {
-                          RixLauncherApp()
-                      }
+
+                  val root = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      setBackgroundColor(Color.WHITE)
                   }
+
+                  val menu = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(10, 25, 10, 10)
+                      setBackgroundColor(Color.rgb(245,245,245))
+                  }
+
+                  page = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(20,25,20,20)
+                  }
+
+                  listOf("RIX", "Ana Sayfa", "Sürümler", "Modlar",
+                      "İndirmeler", "Ayarlar", "RixRecorder", "Hesaplar"
+                  ).forEach { name ->
+                      val b = Button(this).apply {
+                          text = name
+                          setTextColor(if(name=="RIX") red else Color.DKGRAY)
+                          setBackgroundColor(Color.TRANSPARENT)
+                          setOnClickListener { showPage(name) }
+                      }
+                      menu.addView(b)
+                  }
+
+                  root.addView(menu, LinearLayout.LayoutParams(125,
+                      LinearLayout.LayoutParams.MATCH_PARENT))
+                  root.addView(page, LinearLayout.LayoutParams(0,
+                      LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+
+                  setContentView(root)
+                  showPage("Ana Sayfa")
               }
-          }
 
-          enum class Page(val label: String) {
-              HOME("Ana Sayfa"),
-              VERSIONS("Sürümler"),
-              MODS("Modlar"),
-              DOWNLOADS("İndirmeler"),
-              SETTINGS("Ayarlar"),
-              RECORDER("RixRecorder"),
-              ACCOUNTS("Hesaplar")
-          }
+              private fun showPage(name: String) {
+                  page.removeAllViews()
+                  page.addView(TextView(this).apply {
+                      text = name
+                      textSize = 25f
+                      setTextColor(red)
+                  })
 
-          @Composable
-          fun RixLauncherApp() {
-              var page by remember { mutableStateOf(Page.HOME) }
-
-              Box(
-                  Modifier
-                      .fillMaxSize()
-                      .background(Color.White)
-              ) {
-                  Row(Modifier.fillMaxSize()) {
-                      Sidebar(page) { page = it }
-
-                      Column(
-                          Modifier
-                              .weight(1f)
-                              .fillMaxHeight()
-                              .padding(horizontal = 22.dp, vertical = 18.dp)
-                      ) {
-                          Row(
-                              Modifier.fillMaxWidth(),
-                              verticalAlignment = Alignment.CenterVertically
-                          ) {
-                              Column(Modifier.weight(1f)) {
-                                  Text(
-                                      page.label,
-                                      fontSize = 25.sp,
-                                      fontWeight = FontWeight.Bold,
-                                      color = RixInk
-                                  )
-                                  Text(
-                                      "RixLauncher",
-                                      fontSize = 11.sp,
-                                      color = RixMuted
-                                  )
-                              }
-
-                              Text(
-                                  "RIX",
-                                  color = RixRed,
-                                  fontWeight = FontWeight.Black,
-                                  fontSize = 22.sp
-                              )
+                  if(name == "Ana Sayfa") {
+                      page.addView(TextView(this).apply {
+                          text = "Skin Önizlemesi"
+                          textSize = 20f
+                          gravity = Gravity.CENTER
+                          setPadding(10,60,10,60)
+                          setBackgroundColor(Color.LTGRAY)
+                      })
+                      page.addView(Button(this).apply {
+                          text = "▶  OYNA"
+                          setBackgroundColor(red)
+                          setTextColor(Color.WHITE)
+                      })
+                      page.addView(TextView(this).apply {
+                          text = "Sürümler"
+                          textSize = 20f
+                          setPadding(0,25,0,5)
+                          setTextColor(Color.DKGRAY)
+                      })
+                      listOf("1.21.11", "1.20.1", "1.19.4").forEach {
+                          page.addView(TextView(this).apply {
+                              text = "  $it"
+                              textSize = 17f
+                              setPadding(10,12,10,12)
+                          })
+                      }
+                  } else {
+                      page.addView(TextView(this).apply {
+                          text = when(name) {
+                              "Sürümler" -> "Minecraft sürümleri"
+                              "Modlar" -> "Yüklü modlar"
+                              "İndirmeler" -> "İndirme yöneticisi"
+                              "Ayarlar" -> "Launcher ayarları"
+                              "RixRecorder" -> "Ekran kayıt aracı"
+                              "Hesaplar" -> "Hesap yönetimi"
+                              else -> "RixLauncher"
                           }
+                          textSize = 17f
+                          setPadding(0,30,0,0)
+                          setTextColor(Color.DKGRAY)
+                      })
+                  }
+              }
+          }
+          EOF
 
-                          Spacer(Modifier.height(18.dp))
+       - name: Create RixLauncher UI
+        run: |
+          cat > app/src/main/java/com/rixlauncher/MainActivity.kt <<'EOF'
+          package com.rixlauncher
 
-                          Box(Modifier.weight(1f)) {
-                              when (page) {
-                                  Page.HOME -> HomeScreen()
-                                  Page.VERSIONS -> VersionsScreen()
-                                  Page.MODS -> ModsScreen()
-                                  Page.DOWNLOADS -> DownloadsScreen()
-                                  Page.SETTINGS -> SettingsScreen()
-                                  Page.ACCOUNTS -> AccountsScreen()
-                                  Page.RECORDER -> RecorderScreen()
-                              }
+          import android.app.Activity
+          import android.os.Bundle
+          import android.graphics.Color
+          import android.view.Gravity
+          import android.widget.*
+
+          class MainActivity : Activity() {
+              private val red = Color.rgb(220, 25, 45)
+              private lateinit var page: LinearLayout
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+
+                  val root = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      setBackgroundColor(Color.WHITE)
+                  }
+
+                  val menu = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(10, 25, 10, 10)
+                      setBackgroundColor(Color.rgb(245,245,245))
+                  }
+
+                  page = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(20,25,20,20)
+                  }
+
+                  listOf("RIX", "Ana Sayfa", "Sürümler", "Modlar",
+                      "İndirmeler", "Ayarlar", "RixRecorder", "Hesaplar"
+                  ).forEach { name ->
+                      val b = Button(this).apply {
+                          text = name
+                          setTextColor(if(name=="RIX") red else Color.DKGRAY)
+                          setBackgroundColor(Color.TRANSPARENT)
+                          setOnClickListener { showPage(name) }
+                      }
+                      menu.addView(b)
+                  }
+
+                  root.addView(menu, LinearLayout.LayoutParams(125,
+                      LinearLayout.LayoutParams.MATCH_PARENT))
+                  root.addView(page, LinearLayout.LayoutParams(0,
+                      LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+
+                  setContentView(root)
+                  showPage("Ana Sayfa")
+              }
+
+              private fun showPage(name: String) {
+                  page.removeAllViews()
+                  page.addView(TextView(this).apply {
+                      text = name
+                      textSize = 25f
+                      setTextColor(red)
+                  })
+
+                  if(name == "Ana Sayfa") {
+                      page.addView(TextView(this).apply {
+                          text = "Skin Önizlemesi"
+                          textSize = 20f
+                          gravity = Gravity.CENTER
+                          setPadding(10,60,10,60)
+                          setBackgroundColor(Color.LTGRAY)
+                      })
+                      page.addView(Button(this).apply {
+                          text = "▶  OYNA"
+                          setBackgroundColor(red)
+                          setTextColor(Color.WHITE)
+                      })
+                      page.addView(TextView(this).apply {
+                          text = "Sürümler"
+                          textSize = 20f
+                          setPadding(0,25,0,5)
+                          setTextColor(Color.DKGRAY)
+                      })
+                      listOf("1.21.11", "1.20.1", "1.19.4").forEach {
+                          page.addView(TextView(this).apply {
+                              text = "  $it"
+                              textSize = 17f
+                              setPadding(10,12,10,12)
+                          })
+                      }
+                  } else {
+                      page.addView(TextView(this).apply {
+                          text = when(name) {
+                              "Sürümler" -> "Minecraft sürümleri"
+                              "Modlar" -> "Yüklü modlar"
+                              "İndirmeler" -> "İndirme yöneticisi"
+                              "Ayarlar" -> "Launcher ayarları"
+                              "RixRecorder" -> "Ekran kayıt aracı"
+                              "Hesaplar" -> "Hesap yönetimi"
+                              else -> "RixLauncher"
                           }
-                      }
-                  }
-
-                  RecorderBubble(
-                      Modifier
-                          .align(Alignment.BottomEnd)
-                          .zIndex(10f)
-                  ) {
-                      page = Page.RECORDER
+                          textSize = 17f
+                          setPadding(0,30,0,0)
+                          setTextColor(Color.DKGRAY)
+                      })
                   }
               }
           }
+          EOF
 
-          @Composable
-          fun Sidebar(
-              selected: Page,
-              onSelect: (Page) -> Unit
-          ) {
-              Column(
-                  Modifier
-                      .width(104.dp)
-                      .fillMaxHeight()
-                      .background(RixPanel)
-                      .padding(9.dp),
-                  horizontalAlignment = Alignment.CenterHorizontally
-              ) {
-                  Box(
-                      Modifier
-                          .fillMaxWidth()
-                          .height(55.dp)
-                          .clip(RoundedCornerShape(13.dp))
-                          .background(RixRed),
-                      contentAlignment = Alignment.Center
-                  ) {
-                      Text(
-                          "R",
-                          color = Color.White,
-                          fontSize = 30.sp,
-                          fontWeight = FontWeight.Black
-                      )
-                  }
+      - name: Build APK
+        run: |
+          gradle assembleDebug
 
-                  Spacer(Modifier.height(12.dp))
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: RixLauncher-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          
 
-                  NavItem(Page.HOME, selected, Icons.Default.Home, onSelect)
-                  NavItem(Page.VERSIONS, selected, Icons.Default.Layers, onSelect)
-                  NavItem(Page.MODS, selected, Icons.Default.Extension, onSelect)
-                  NavItem(Page.DOWNLOADS, selected, Icons.Default.Download, onSelect)
-                  NavItem(Page.SETTINGS, selected, Icons.Default.Settings, onSelect)
-                  NavItem(Page.RECORDER, selected, Icons.Default.Videocam, onSelect)
 
-                  Spacer(Modifier.weight(1f))
 
-                  NavItem(Page.ACCOUNTS, selected, Icons.Default.Person, onSelect)
-              }
-          }
 
-          @Composable
-          fun NavItem(
-              page: Page,
-              selected: Page,
-              icon: ImageVector,
-              onSelect: (Page) -> Unit
-          ) {
-              val active = page == selected
-
-              Column(
-                  Modifier
-                      .fillMaxWidth()
-                      .padding(vertical = 3.dp)
-                      .clip(RoundedCornerShape(11.dp))
-                      .background(if (active) RixRed else Color.Transparent)
-                      .clickable { onSelect(page) }
-                      .padding(vertical = 11.dp),
-                  horizontalAlignment = Alignment.CenterHorizontally
-              ) {
-                  Icon(
-                      icon,
-                      contentDescription = page.label,
-                      tint = if (active) Color.White else RixInk,
-                      modifier = Modifier.size(22.dp)
-                  )
-                  Spacer(Modifier.height(4.dp))
-                  Text(
-                      page.label,
-                      fontSize = 9.sp,
-                      color = if (active) Color.White else RixInk
-                  )
-              }
-          }
-
-          @Composable
-          fun RixCard(
-              modifier: Modifier = Modifier,
-              content: @Composable ColumnScope.() -> Unit
-          ) {
-              Surface(
-                  modifier = modifier,
-                  shape = RoundedCornerShape(16.dp),
-                  color = Color.White,
-                  border = androidx.compose.foundation.BorderStroke(1.dp, RixLine),
-                  shadowElevation = 1.dp
-              ) {
-                  Column(
-                      Modifier.padding(16.dp),
-                      content = content
-                  )
-              }
-          }
-
-          @Composable
-          fun HomeScreen() {
-              var version by remember { mutableStateOf("1.21.11") }
-              val versions = listOf("1.21.11", "1.21.10", "1.20.1", "1.19.4")
-
-              Row(
-                  Modifier
-                      .fillMaxSize()
-                      .verticalScroll(rememberScrollState()),
-                  horizontalArrangement = Arrangement.spacedBy(16.dp)
-              ) {
-                  RixCard(Modifier.weight(1f)) {
-                      Text("OYUNCU PROFİLİ", fontWeight = FontWeight.Bold)
-
-                      AsyncImage(
-                          model = "https://mc-heads.net/body/Steve/180",
-                          contentDescription = "Minecraft skin preview",
-                          modifier = Modifier
-                              .fillMaxWidth()
-                              .height(225.dp)
-                      )
-
-                      Text("ItsEmrexX", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                      Text("Premium değil", fontSize = 12.sp, color = RixMuted)
-
-                      Spacer(Modifier.height(12.dp))
-
-                      Button(
-                          onClick = {},
-                          modifier = Modifier
-                              .fillMaxWidth()
-                              .height(48.dp),
-                          colors = ButtonDefaults.buttonColors(
-                              containerColor = RixRed
-                          ),
-                          shape = RoundedCornerShape(10.dp)
-                      ) {
-                          Icon(Icons.Default.PlayArrow, null)
-                          Spacer(Modifier.width(6.dp))
-                          Text("OYNA", fontWeight = FontWeight.Bold)
-                      }
-
-                      Text(
-                          "Oyun motoru henüz bağlanmadı.",
-                          fontSize = 10.sp,
-                          color = RixMuted
-                      )
-                  }
-
-                  RixCard(Modifier.weight(1f)) {
-                      Text("SÜRÜM SEÇİMİ", fontWeight = FontWeight.Bold)
-
-                      AsyncImage(
-                          model = "https://minecraft.wiki/images/Grass_Block.png",
-                          contentDescription = "Minecraft grass block",
-                          modifier = Modifier
-                              .size(105.dp)
-                              .align(Alignment.CenterHorizontally)
-                      )
-
-                      Text("Seçili sürüm: $version", color = RixMuted, fontSize = 12.sp)
-
-                      versions.forEach {
-                          Row(
-                              Modifier
-                                  .fillMaxWidth()
-                                  .padding(vertical = 4.dp)
-                                  .clip(RoundedCornerShape(9.dp))
-                                  .background(
-                                      if (version == it) RixRed.copy(alpha = 0.09f)
-                                      else RixPanel
-                                  )
-                                  .clickable { version = it }
-                                  .padding(12.dp),
-                              verticalAlignment = Alignment.CenterVertically
-                          ) {
-                              Text(it, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-                              if (version == it) {
-                                  Icon(Icons.Default.Check, null, tint = RixRed)
-                              }
-                          }
-                      }
-                  }
-              }
-          }
-
-          @Composable
-          fun VersionsScreen() {
-              var selected by remember { mutableStateOf("1.21.11") }
-              val versions = listOf("1.21.11", "1.21.10", "1.20.1", "1.19.4")
-
-              Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                  Button(
-                      onClick = {},
-                      colors = ButtonDefaults.buttonColors(containerColor = RixRed)
-                  ) {
-                      Icon(Icons.Default.Add, null)
-                      Spacer(Modifier.width(5.dp))
-                      Text("Yeni sürüm ekle")
-                  }
-
-                  versions.forEach { version ->
-                      RixCard(Modifier.fillMaxWidth()) {
-                          Row(verticalAlignment = Alignment.CenterVertically) {
-                              Column(Modifier.weight(1f)) {
-                                  Text("Min
