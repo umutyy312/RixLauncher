@@ -1,5 +1,5 @@
 
-name: Build RixLauncher
+name: RixLauncher Apk
 
 on:
   workflow_dispatch:
