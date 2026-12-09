@@ -1,4 +1,4 @@
-
+q
 name: RixLauncher APK
 
 on:
@@ -31,13 +31,14 @@ jobs:
 
       - name: Android SDK kur
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Android paketlerini kur
         run: |
           sdkmanager --install \
             "platforms;android-35" \
-            "build-tools;35.0.0" \
-            "platform-tools"
+            "build-tools;35.0.0"
 
       - name: RixLauncher projesini oluştur
         shell: bash
@@ -200,8 +201,12 @@ jobs:
                                   .background(RixRed, RoundedCornerShape(13.dp)),
                               contentAlignment = Alignment.Center
                           ) {
-                              Text("R", color = Color.White, fontSize = 29.sp,
-                                  fontWeight = FontWeight.Black)
+                              Text(
+                                  "R",
+                                  color = Color.White,
+                                  fontSize = 29.sp,
+                                  fontWeight = FontWeight.Black
+                              )
                           }
 
                           Spacer(Modifier.height(22.dp))
@@ -238,10 +243,18 @@ jobs:
                               Modifier.fillMaxWidth().padding(18.dp),
                               verticalAlignment = Alignment.CenterVertically
                           ) {
-                              Text("Rix", color = RixRed, fontSize = 25.sp,
-                                  fontWeight = FontWeight.Black)
-                              Text("Launcher", color = RixBlack, fontSize = 20.sp,
-                                  fontWeight = FontWeight.Bold)
+                              Text(
+                                  "Rix",
+                                  color = RixRed,
+                                  fontSize = 25.sp,
+                                  fontWeight = FontWeight.Black
+                              )
+                              Text(
+                                  "Launcher",
+                                  color = RixBlack,
+                                  fontSize = 20.sp,
+                                  fontWeight = FontWeight.Bold
+                              )
                               Spacer(Modifier.weight(1f))
                               Text("0.1.0", color = RixMuted, fontSize = 12.sp)
                           }
@@ -306,14 +319,21 @@ jobs:
                               .background(RixGray, RoundedCornerShape(16.dp)),
                           contentAlignment = Alignment.Center
                       ) {
-                          Text("SKIN", color = Color.LightGray,
-                              fontSize = 30.sp, fontWeight = FontWeight.Black)
+                          Text(
+                              "SKIN",
+                              color = Color.LightGray,
+                              fontSize = 30.sp,
+                              fontWeight = FontWeight.Black
+                          )
                       }
 
                       Spacer(Modifier.height(8.dp))
                       Text("Oyuncu", fontWeight = FontWeight.Bold)
-                      Text("Premium durumu: bilinmiyor",
-                          color = RixMuted, fontSize = 10.sp)
+                      Text(
+                          "Premium durumu: bilinmiyor",
+                          color = RixMuted,
+                          fontSize = 10.sp
+                      )
 
                       Spacer(Modifier.height(12.dp))
 
@@ -327,8 +347,11 @@ jobs:
                           Text("OYNA")
                       }
 
-                      Text("Oyun motoru henüz bağlanmadı.",
-                          color = RixMuted, fontSize = 10.sp)
+                      Text(
+                          "Oyun motoru henüz bağlanmadı.",
+                          color = RixMuted,
+                          fontSize = 10.sp
+                      )
                   }
 
                   Column(Modifier.weight(1.1f)) {
@@ -345,10 +368,16 @@ jobs:
                               )
                           ) {
                               Column(Modifier.padding(12.dp)) {
-                                  Text(it, fontWeight = FontWeight.Bold,
-                                      color = if (version == it) RixRed else RixBlack)
-                                  Text("Minecraft Java", color = RixMuted,
-                                      fontSize = 11.sp)
+                                  Text(
+                                      it,
+                                      fontWeight = FontWeight.Bold,
+                                      color = if (version == it) RixRed else RixBlack
+                                  )
+                                  Text(
+                                      "Minecraft Java",
+                                      color = RixMuted,
+                                      fontSize = 11.sp
+                                  )
                               }
                           }
                       }
@@ -415,10 +444,14 @@ jobs:
           @Composable
           fun RecorderPage() {
               Heading("RixRecorder", "Kayıt kontrolleri")
-              Panel("Kayan kayıt noktası",
-                  "Küçük hareketli kayıt noktası arayüzü planlandı.")
-              Panel("Mikrofon",
-                  "Mikrofon ve gerçek ekran kaydı henüz bağlanmadı.")
+              Panel(
+                  "Kayan kayıt noktası",
+                  "Küçük hareketli kayıt noktası arayüzü planlandı."
+              )
+              Panel(
+                  "Mikrofon",
+                  "Mikrofon ve gerçek ekran kaydı henüz bağlanmadı."
+              )
           }
           EOF
 
