@@ -16,10 +16,10 @@ jobs:
 
     steps:
       - name: RixLauncher kaynak kodunu al
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Java 17 kur
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -30,7 +30,16 @@ jobs:
           gradle-version: "8.13"
 
       - name: Android SDK kur
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: ''
+
+      - name: Android platform ve build tools kur
+        run: |
+          sdkmanager --install \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "platform-tools"
 
       - name: Proje dosyalarını oluştur
         shell: bash
@@ -130,11 +139,13 @@ jobs:
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
               <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+
               <application
                   android:allowBackup="false"
                   android:label="RixLauncher"
                   android:theme="@android:style/Theme.Material.Light.NoActionBar"
                   android:supportsRtl="true">
+
                   <activity
                       android:name=".MainActivity"
                       android:exported="true">
@@ -175,7 +186,9 @@ jobs:
           class MainActivity : ComponentActivity() {
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
-                  setContent { RixApp() }
+                  setContent {
+                      RixApp()
+                  }
               }
           }
 
@@ -195,58 +208,101 @@ jobs:
                       onSurface = Ink
                   )
               ) {
-                  Row(Modifier.fillMaxSize().background(Color.White)) {
+                  Row(
+                      Modifier.fillMaxSize().background(Color.White)
+                  ) {
                       Column(
-                          Modifier.width(72.dp).fillMaxHeight()
+                          Modifier.width(72.dp)
+                              .fillMaxHeight()
                               .background(Color(0xFFFAFAFB))
                               .padding(vertical = 12.dp),
                           horizontalAlignment = Alignment.CenterHorizontally
                       ) {
                           Box(
-                              Modifier.size(44.dp).clip(RoundedCornerShape(13.dp))
+                              Modifier.size(44.dp)
+                                  .clip(RoundedCornerShape(13.dp))
                                   .background(Red),
                               contentAlignment = Alignment.Center
                           ) {
-                              Text("R", color = Color.White, fontSize = 27.sp,
-                                  fontWeight = FontWeight.Black)
+                              Text(
+                                  "R",
+                                  color = Color.White,
+                                  fontSize = 27.sp,
+                                  fontWeight = FontWeight.Black
+                              )
                           }
 
                           Spacer(Modifier.height(22.dp))
 
-                          NavItem(Icons.Default.Home, page == Page.HOME) { page = Page.HOME }
-                          NavItem(Icons.Default.Layers, page == Page.VERSIONS) { page = Page.VERSIONS }
-                          NavItem(Icons.Default.Extension, page == Page.MODS) { page = Page.MODS }
-                          NavItem(Icons.Default.Download, page == Page.DOWNLOADS) { page = Page.DOWNLOADS }
-                          NavItem(Icons.Default.Settings, page == Page.SETTINGS) { page = Page.SETTINGS }
+                          NavItem(Icons.Default.Home, page == Page.HOME) {
+                              page = Page.HOME
+                          }
+
+                          NavItem(Icons.Default.Layers, page == Page.VERSIONS) {
+                              page = Page.VERSIONS
+                          }
+
+                          NavItem(Icons.Default.Extension, page == Page.MODS) {
+                              page = Page.MODS
+                          }
+
+                          NavItem(Icons.Default.Download, page == Page.DOWNLOADS) {
+                              page = Page.DOWNLOADS
+                          }
+
+                          NavItem(Icons.Default.Settings, page == Page.SETTINGS) {
+                              page = Page.SETTINGS
+                          }
 
                           Spacer(Modifier.weight(1f))
 
-                          NavItem(Icons.Default.Videocam, page == Page.RECORDER) { page = Page.RECORDER }
-                          NavItem(Icons.Default.PersonAdd, page == Page.ACCOUNTS) { page = Page.ACCOUNTS }
+                          NavItem(Icons.Default.Videocam, page == Page.RECORDER) {
+                              page = Page.RECORDER
+                          }
+
+                          NavItem(Icons.Default.PersonAdd, page == Page.ACCOUNTS) {
+                              page = Page.ACCOUNTS
+                          }
                       }
 
-                      Column(Modifier.weight(1f).fillMaxHeight()) {
+                      Column(
+                          Modifier.weight(1f).fillMaxHeight()
+                      ) {
                           Row(
                               Modifier.fillMaxWidth().padding(20.dp),
                               verticalAlignment = Alignment.CenterVertically
                           ) {
-                              Text("Rix", color = Red, fontSize = 26.sp,
-                                  fontWeight = FontWeight.Black)
-                              Text("Launcher", color = Ink, fontSize = 20.sp,
-                                  fontWeight = FontWeight.Bold)
+                              Text(
+                                  "Rix",
+                                  color = Red,
+                                  fontSize = 26.sp,
+                                  fontWeight = FontWeight.Black
+                              )
+
+                              Text(
+                                  "Launcher",
+                                  color = Ink,
+                                  fontSize = 20.sp,
+                                  fontWeight = FontWeight.Bold
+                              )
+
                               Spacer(Modifier.weight(1f))
+
                               Text("0.1.0", color = Muted, fontSize = 12.sp)
                           }
 
                           HorizontalDivider(color = Color(0xFFE6E7EA))
 
-                          Box(Modifier.fillMaxSize().padding(20.dp)) {
+                          Box(
+                              Modifier.fillMaxSize().padding(20.dp)
+                          ) {
                               when (page) {
                                   Page.HOME -> HomePage(
                                       versions = { page = Page.VERSIONS },
                                       accounts = { page = Page.ACCOUNTS },
                                       settings = { page = Page.SETTINGS }
                                   )
+
                                   Page.VERSIONS -> VersionsPage()
                                   Page.MODS -> ModsPage()
                                   Page.DOWNLOADS -> DownloadsPage()
@@ -261,24 +317,40 @@ jobs:
           }
 
           @Composable
-          fun NavItem(icon: ImageVector, selected: Boolean, click: () -> Unit) {
+          fun NavItem(
+              icon: ImageVector,
+              selected: Boolean,
+              click: () -> Unit
+          ) {
               Box(
-                  Modifier.padding(vertical = 5.dp).size(48.dp)
+                  Modifier.padding(vertical = 5.dp)
+                      .size(48.dp)
                       .clip(RoundedCornerShape(13.dp))
                       .background(if (selected) Red else Color.Transparent)
                       .clickable { click() },
                   contentAlignment = Alignment.Center
               ) {
-                  Icon(icon, null, tint = if (selected) Color.White else Muted)
+                  Icon(
+                      icon,
+                      null,
+                      tint = if (selected) Color.White else Muted
+                  )
               }
           }
 
           @Composable
-          fun HomePage(versions: () -> Unit, accounts: () -> Unit, settings: () -> Unit) {
+          fun HomePage(
+              versions: () -> Unit,
+              accounts: () -> Unit,
+              settings: () -> Unit
+          ) {
               var selected by remember { mutableStateOf("1.21.11") }
 
-              Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+              Column(
+                  Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+              ) {
                   Text("Minecraft Java Edition", color = Muted, fontSize = 13.sp)
+
                   Spacer(Modifier.height(14.dp))
 
                   Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -287,38 +359,61 @@ jobs:
                           horizontalAlignment = Alignment.CenterHorizontally
                       ) {
                           Box(
-                              Modifier.fillMaxWidth().height(210.dp)
-                                  .clip(RoundedCornerShape(18.dp)).background(Soft),
+                              Modifier.fillMaxWidth()
+                                  .height(210.dp)
+                                  .clip(RoundedCornerShape(18.dp))
+                                  .background(Soft),
                               contentAlignment = Alignment.Center
                           ) {
-                              Text("SKIN", color = Color.LightGray,
-                                  fontSize = 30.sp, fontWeight = FontWeight.Black)
+                              Text(
+                                  "SKIN",
+                                  color = Color.LightGray,
+                                  fontSize = 30.sp,
+                                  fontWeight = FontWeight.Black
+                              )
                           }
+
                           Spacer(Modifier.height(8.dp))
                           Text("Oyuncu", fontWeight = FontWeight.Bold)
-                          Text("Premium durumu: bilinmiyor", color = Muted, fontSize = 11.sp)
+                          Text(
+                              "Premium durumu: bilinmiyor",
+                              color = Muted,
+                              fontSize = 11.sp
+                          )
+
                           Spacer(Modifier.height(12.dp))
+
                           Button(
                               onClick = {},
                               modifier = Modifier.fillMaxWidth(),
-                              colors = ButtonDefaults.buttonColors(containerColor = Red)
+                              colors = ButtonDefaults.buttonColors(
+                                  containerColor = Red
+                              )
                           ) {
                               Icon(Icons.Default.PlayArrow, null)
                               Text("  OYNA")
                           }
-                          Text("Oyun motoru henüz bağlanmadı.",
-                              color = Muted, fontSize = 10.sp)
+
+                          Text(
+                              "Oyun motoru henüz bağlanmadı.",
+                              color = Muted,
+                              fontSize = 10.sp
+                          )
                       }
 
                       Column(Modifier.weight(1.15f)) {
                           Row(verticalAlignment = Alignment.CenterVertically) {
                               Text("SÜRÜMLER", fontWeight = FontWeight.Bold)
                               Spacer(Modifier.weight(1f))
-                              TextButton(onClick = versions) { Text("Tümü") }
+                              TextButton(onClick = versions) {
+                                  Text("Tümü")
+                              }
                           }
+
                           listOf("1.21.11", "1.21.10", "1.20.1").forEach { version ->
                               Card(
-                                  Modifier.fillMaxWidth().padding(bottom = 9.dp)
+                                  Modifier.fillMaxWidth()
+                                      .padding(bottom = 9.dp)
                                       .clickable { selected = version }
                                       .border(
                                           if (selected == version) 2.dp else 0.dp,
@@ -326,11 +421,17 @@ jobs:
                                           RoundedCornerShape(13.dp)
                                       ),
                                   shape = RoundedCornerShape(13.dp),
-                                  colors = CardDefaults.cardColors(containerColor = Soft)
+                                  colors = CardDefaults.cardColors(
+                                      containerColor = Soft
+                                  )
                               ) {
                                   Column(Modifier.padding(13.dp)) {
                                       Text(version, fontWeight = FontWeight.Bold)
-                                      Text("Minecraft Java", color = Muted, fontSize = 11.sp)
+                                      Text(
+                                          "Minecraft Java",
+                                          color = Muted,
+                                          fontSize = 11.sp
+                                      )
                                   }
                               }
                           }
@@ -338,10 +439,27 @@ jobs:
                   }
 
                   Spacer(Modifier.height(18.dp))
+
                   Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                      QuickCard("Oyun klasörü", Icons.Default.Folder, Modifier.weight(1f)) {}
-                      QuickCard("RAM ayarları", Icons.Default.Memory, Modifier.weight(1f), settings)
-                      QuickCard("Hesaplar", Icons.Default.Person, Modifier.weight(1f), accounts)
+                      QuickCard(
+                          "Oyun klasörü",
+                          Icons.Default.Folder,
+                          Modifier.weight(1f)
+                      ) {}
+
+                      QuickCard(
+                          "RAM ayarları",
+                          Icons.Default.Memory,
+                          Modifier.weight(1f),
+                          settings
+                      )
+
+                      QuickCard(
+                          "Hesaplar",
+                          Icons.Default.Person,
+                          Modifier.weight(1f),
+                          accounts
+                      )
                   }
               }
           }
@@ -361,7 +479,11 @@ jobs:
                   Column(Modifier.padding(12.dp)) {
                       Icon(icon, null, tint = Red)
                       Spacer(Modifier.height(8.dp))
-                      Text(title, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                      Text(
+                          title,
+                          fontWeight = FontWeight.SemiBold,
+                          fontSize = 12.sp
+                      )
                   }
               }
           }
@@ -369,8 +491,14 @@ jobs:
           @Composable
           fun PageTitle(title: String, subtitle: String) {
               Column {
-                  Text(title, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                  Text(
+                      title,
+                      fontSize = 23.sp,
+                      fontWeight = FontWeight.Bold
+                  )
+
                   Text(subtitle, color = Muted, fontSize = 12.sp)
+
                   Spacer(Modifier.height(18.dp))
               }
           }
@@ -378,6 +506,7 @@ jobs:
           @Composable
           fun VersionsPage() {
               PageTitle("Sürümler", "Minecraft sürümlerini yönet")
+
               Column(Modifier.verticalScroll(rememberScrollState())) {
                   listOf("1.21.11", "1.21.10", "1.20.1", "1.19.4").forEach {
                       SimpleCard(it, "Minecraft Java • Henüz indirilmedi")
@@ -389,82 +518,26 @@ jobs:
           fun ModsPage() {
               var tab by remember { mutableStateOf("Yüklü modlar") }
               var search by remember { mutableStateOf("") }
+
               Column {
                   PageTitle("Modlar", "Modlarını yönet ve keşfet")
+
                   Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                       listOf("Yüklü modlar", "Mod indir").forEach {
-                          FilterChip(tab == it, { tab = it }, label = { Text(it) })
+                          FilterChip(
+                              selected = tab == it,
+                              onClick = { tab = it },
+                              label = { Text(it) }
+                          )
                       }
                   }
+
                   Spacer(Modifier.height(12.dp))
+
                   if (tab == "Mod indir") {
                       OutlinedTextField(
                           value = search,
                           onValueChange = { search = it },
                           label = { Text("Mod ara") },
                           modifier = Modifier.fillMaxWidth()
-                      )
-                      Spacer(Modifier.height(10.dp))
-                      listOf("Sodium", "Iris Shaders", "Mod Menu", "Xaero's Minimap")
-                          .filter { it.contains(search, true) }
-                          .forEach { SimpleCard(it, "Mod deposu entegrasyonu bekleniyor") }
-                  } else {
-                      Text("Henüz mod eklenmedi.", color = Muted)
-                  }
-              }
-          }
-
-          @Composable
-          fun DownloadsPage() {
-              PageTitle("İndirmeler", "İndirme işlemlerini takip et")
-              Text("Şu anda devam eden indirme yok.", color = Muted)
-          }
-
-          @Composable
-          fun AccountsPage() {
-              PageTitle("Hesaplar", "Minecraft hesabını seç")
-              SimpleCard("Microsoft", "Microsoft hesabı bağlantısı henüz eklenmedi")
-              SimpleCard("Ely.by", "Ely.by bağlantısı henüz eklenmedi")
-              SimpleCard("Çevrimdışı hesap", "Yerel oyuncu profili")
-          }
-
-          @Composable
-          fun SettingsPage() {
-              var category by remember { mutableStateOf("Genel") }
-              val categories = listOf("Genel", "Oyun", "Bellek", "Görünüm", "Kontroller", "Hakkında")
-              Column {
-                  PageTitle("Ayarlar", "RixLauncher tercihleri")
-                  Row(
-                      Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                      horizontalArrangement = Arrangement.spacedBy(7.dp)
-                  ) {
-                      categories.forEach {
-                          FilterChip(category == it, { category = it }, label = { Text(it) })
-                      }
-                  }
-                  Spacer(Modifier.height(14.dp))
-                  when (category) {
-                      "Genel" -> SettingGroup("Başlangıç", listOf("Otomatik güncelleme", "Bildirimler"))
-                      "Oyun" -> SettingGroup("Oyun", listOf("Tam ekran", "FPS göstergesi"))
-                      "Bellek" -> SettingGroup("Bellek", listOf("RAM yönetimi"))
-                      "Görünüm" -> SettingGroup("Görünüm", listOf("Beyaz tema"))
-                      "Kontroller" -> SettingGroup("Kontroller", listOf("Dokunmatik kontroller", "Fare desteği"))
-                      else -> SimpleCard("RixLauncher 0.1.0", "RixStudios")
-                  }
-              }
-          }
-
-          @Composable
-          fun SettingGroup(title: String, items: List<String>) {
-              Column {
-                  Text(title, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                  items.forEach { item ->
-                      var enabled by remember { mutableStateOf(true) }
-                      Row(
-                          Modifier.fillMaxWidth().heightIn(min = 54.dp),
-                          verticalAlignment = Alignment.CenterVertically
-                      ) {
-                          Text(item, Modifier.weight(1f))
-                          Switch(enabled, { enabled = it })
-                      }
-                      Horizon
+  
